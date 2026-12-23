@@ -1,7 +1,7 @@
 ue-mcp:
   editor:
-    path: E:/UE_5.6/Engine/Binaries/Win64/UnrealEditor.exe
-    buildToolPath: E:/UE_5.6/Engine/Build/BatchFiles/Build.bat
+    path: D:/UE_5.6/Engine/Binaries/Win64/UnrealEditor.exe
+    buildToolPath: D:/UE_5.6/Engine/Build/BatchFiles/Build.bat
   version: 1
   contentRoots:
     - /Game/

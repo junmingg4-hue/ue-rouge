@@ -123,8 +123,23 @@ public:
 	void UpdateWeapon(float Dt, const FVector& Start, const FVector& Dir, EWeaponTarget Select, bool bReload, bool bAttack);
 	void UseFoundrySkill(int32 Slot, const FVector& Start, const FVector& Direction);
 	FString GetFoundryStatus() const;
+	// ---- M5.5 ARCH_01 疾风剑豪（实现见 RougeWind.cpp） ----
+	void UseWindSkill(int32 Slot, const FVector& Start, const FVector& Direction);
+	FString GetWindStatus() const;
+	// ---- M5.5 ARCH_02 惊雷使（实现见 RougeThunder.cpp） ----
+	void UseThunderSkill(int32 Slot, const FVector& Start, const FVector& Direction);
+	FString GetThunderStatus() const;
+	bool HasThunderSkill() const;
+	float GetThunderParalyzeTime() const { return ThunderParalyzeTime; }
+	float GetThunderOverloadMult() const;
+	/** 当前生效的小刀伤害（含剑豪体魄、剑意、风起加成） */
+	int32 GetWindKnifeDamage() const;
+	float GetWindIntent() const { return WindIntent; }
+	bool IsWindSpiritActive() const { return bWindSpiritActive; }
 	ECombatAction GetAction() const { return Action; }
 	bool HasKnife() const { return EquippedWeapon == EWeaponTarget::Knife; }
+	/** 是否持有疾风剑豪技能：持有期间小刀外观换成太刀、普通挥砍改为范围攻击 */
+	bool HasWindSkill() const;
 	float ActionProgress() const { return ActionDuration > 0 ? 1.f - Remaining / ActionDuration : 0.f; }
 	int32 GetAmmo() const { return Ammo; }
 	bool TookDamage() const { return DamageFlash > 0; }
@@ -158,6 +173,16 @@ public:
 	UFUNCTION(Exec) void RougePity();                       // 把保底计数设为间隔，下次升级必触发保底
 	UFUNCTION(Exec) void RougeAffix();                      // 打印初始手枪 / 小刀词条与伤害
 	UFUNCTION(Exec) void RougeReroll(int32 Weapon, int32 Slot); // 1=手枪 2=小刀；词条槽从 1 起
+	// ---- M5.5 新增调试指令 ----
+	UFUNCTION(Exec) void RougeAddSkill(const FString& SkillId, int32 Level = 1); // 直接获得/设置技能等级，例：RougeAddSkill WS_BODY 3
+	UFUNCTION(Exec) void RougeWind();                        // 打印剑意 / 风起 / 冷却 / 断风连击 / 风隙
+	UFUNCTION(Exec) void RougeSetWind(float Value);          // 设置剑意（0—100）
+	UFUNCTION(Exec) void RougeCast(int32 Slot);              // 以当前视角施放剑豪技能：0=Q 起风斩 1=F 踏风步 2=G 旋风斩
+	UFUNCTION(Exec) void RougeWeapon(int32 Which);           // 切换武器：1=手枪 2=小刀/太刀
+	UFUNCTION(Exec) void RougeAttack();                      // 以当前视角按一次左键攻击（近战挥砍/手枪射击）
+	// ---- M5.5 ARCH_02 惊雷使调试 ----
+	UFUNCTION(Exec) void RougeThunder();                     // 打印电荷 / 过载 / 冷却 / 雷殛状态
+	UFUNCTION(Exec) void RougeSetThunder(float Value);       // 设置过载并走避雷针/雷殛判定
 
 private:
 	// ---- 流程 ----
@@ -252,6 +277,147 @@ private:
 	bool DetonateHeat(ARougeEnemy* Enemy, bool bFromKnife, int32 DirectDamage = 0);
 	void FoundryOnReload();
 	void ResetFoundryEncounter();
+
+	// ---- M5.5 ARCH_01 疾风剑豪状态（实现见 RougeWind.cpp） ----
+	struct FWindGap
+	{
+		float Time = 0.f;
+		int32 Stacks = 0;
+	};
+	TMap<TWeakObjectPtr<ARougeEnemy>, FWindGap> WindGaps;
+	float WindIntent = 0.f;
+	float WindCooldowns[3] = {};
+	/** 脱战计时：小刀命中或施放剑豪技能后清零 */
+	float WindCombatTime = 0.f;
+	bool bWindSpiritActive = false;
+	// 踏风步
+	bool bWindDashing = false;
+	float WindDashRemaining = 0.f;
+	float WindDashSpeed = 0.f;
+	FVector WindDashDir = FVector::ForwardVector;
+	TSet<TWeakObjectPtr<ARougeEnemy>> WindDashHitEnemies;
+	int32 WindDashHits = 0;
+	int32 WindDashWindGiven = 0;
+	float WindStepWindow = 0.f;
+	bool bWindNextSwingHaste = false;
+	float WindPendingRecovery = 0.f;
+	// 断风刀
+	int32 WindComboHits = 0;
+	/** 本次挥砍是否触发断风（太刀范围挥砍时同一刀内所有命中目标共享） */
+	bool bWindSwingCombo = false;
+	/** 上一次近战挥砍的命中目标数（调试信息） */
+	int32 WindLastSwingTargets = 0;
+	// 旋风斩二段
+	bool bWindSecondPending = false;
+	float WindSecondDelay = 0.f;
+	int32 WindSecondDamage = 0;
+	float WindSecondRadius = 0.f;
+	// 回风 / 剑豪体魄
+	float WindRetaliateTime = 0.f;
+	float WindKillHasteTime = 0.f;
+	float WindGuardSecondTime = 0.f;
+	int32 WindGuardWindGiven = 0;
+	// 枪斗术
+	bool bWindReloadFirstHit = false;
+
+	// ---- M5.5 ARCH_02 惊雷使状态（实现见 RougeThunder.cpp） ----
+	struct FThunderCharge
+	{
+		int32 Stacks = 0;
+		float Time = 0.f;
+	};
+	struct FThunderBolt
+	{
+		ARougeEnemy* Enemy = nullptr;
+		FVector Location = FVector::ZeroVector;
+		int32 BaseDamage = 0;
+		bool bAddChargeIfUncharged = false;
+		// ExecuteThunderBolts 回填
+		bool bCharged = false;
+		int32 Charges = 0;
+		bool bKilledByPrimary = false;
+	};
+	struct FThunderStrikeCtx
+	{
+		float OneTimeMult = 1.f;
+		float OverloadMult = 1.f;
+		float ChainRange = 250.f;
+		bool bNoOverloadGain = false;
+		bool bStormCast = false;
+		int32 ScatterDepth = 0;
+		int32 ExtExtraBounce = 0;
+		float BounceStun = 0.f;
+		int32 Detonations = 0;
+		int32 StormKills = 0;
+		TSet<TWeakObjectPtr<ARougeEnemy>> Charged;
+		TSet<TWeakObjectPtr<ARougeEnemy>> Detonated;
+		TSet<TWeakObjectPtr<ARougeEnemy>> Bounced;
+	};
+	TMap<TWeakObjectPtr<ARougeEnemy>, FThunderCharge> ThunderCharges;
+	float ThunderCooldowns[3] = {};
+	float ThunderCombatTime = 0.f;
+	float ThunderParalyzeTime = 0.f;
+	float ThunderAftermathTime = 0.f;
+	float ThunderRodPause = 0.f;
+	float ThunderExtTimer = 0.f;
+	float ThunderGroundTimer = 0.f;
+	float ThunderDrainTimer = 0.f;
+	float ThunderGuardTimer = 0.f;
+	float ThunderMarkerTimer = 0.f;
+	bool bThunderRodUsed = false;
+	bool bThunderRodStormBonus = false;
+	bool bThunderOverloadBonus = false;
+	bool bThunderReloadFirstShot = false;
+	bool bThunderWasWarning = false;
+
+	bool IsThunderSkillId(FName SkillId) const;
+	int32 ThunderLevel(FName SkillId) const { return Run.GetSkillLevel(SkillId); }
+	void ResetThunderEncounter();
+	void TickThunder(float DeltaSeconds);
+	int32 GetThunderCharges(const ARougeEnemy* Enemy) const;
+	void AddThunderCharge(ARougeEnemy* Enemy, int32 Amount);
+	void ConsumeThunderCharge(ARougeEnemy* Enemy);
+	int32 CalcThunderDamage(float Pct, float OverloadMult, float OneTimeMult) const;
+	TArray<ARougeEnemy*> FindThunderEnemiesInRadius(const FVector& Center, float Radius, bool bRequireLineOfSight) const;
+	ARougeEnemy* PickThunderBounce(const ARougeEnemy* From, float Range, const FThunderStrikeCtx& Ctx) const;
+	void PrepareThunderEvent(FThunderStrikeCtx& Ctx, bool bAllowExt);
+	bool DealThunderDamage(ARougeEnemy* Enemy, int32 Damage, bool bDerived, FThunderStrikeCtx& Ctx, bool bHadChargeBefore = false);
+	void DetonateThunder(ARougeEnemy* Enemy, int32 Charges, FThunderStrikeCtx& Ctx);
+	void ExecuteThunderBolts(TArray<FThunderBolt>& Bolts, FThunderStrikeCtx& Ctx);
+	void FinishThunderEvent(FThunderStrikeCtx& Ctx, float BaseOverload);
+	void ThunderOnDirectKill(const FVector& DeathLoc, bool bHadCharge, int32 ScatterDepth);
+	void ThunderTriggerScatter(const FVector& From, int32 Depth);
+	void ThunderOnPistolHit(ARougeEnemy* Enemy, int32& Damage);
+	void ThunderOnReload();
+	void ThunderOnPlayerDamaged(int32& Amount);
+	void AddThunderOverload(float Delta);
+	void ResolveThunderOverload();
+	void TriggerThunderFatal();
+	bool ThunderVentOverload(float Amount);
+	void CastThunderStrike(int32 Lv, const FVector& Start, const FVector& Direction);
+	void CastThunderRing(int32 Lv);
+	void CastThunderStorm(int32 Lv);
+
+	bool IsWindSkillId(FName SkillId) const;
+	int32 WindLevel(FName SkillId) const { return Run.GetSkillLevel(SkillId); }
+	void ResetWindEncounter();
+	void TickWind(float DeltaSeconds);
+	void ApplyWindKnifeOnHit(ARougeEnemy* Enemy, int32& Damage, const FVector& Dir, bool bSwingPrimary = true);
+	void WindOnKnifeKill();
+	void WindOnPistolHit(ARougeEnemy* Enemy);
+	void WindOnReload();
+	void WindOnPlayerDamaged(int32& Amount);
+	void DealWindDamage(ARougeEnemy* Enemy, int32 Damage, const FVector& Direction, float KnockbackOverride, float KillHeal = 0.f, bool bCountsAsBodyKill = false);
+	void HealPlayer(float Amount);
+	int32 GetWindBodyKillHeal() const;
+	void AddWindIntent(float Amount);
+	void UpdatePlayerMaxWalkSpeed();
+	float GetWindWindupFactor() const;
+	float ComputeWindRecovery(float Base) const;
+	void FinishWindDash();
+	/** 踏风步期间关闭/恢复玩家胶囊对 Pawn（敌人）的阻挡，使冲刺可穿过敌群 */
+	void SetWindDashPassThrough(bool bPass);
+	TArray<ARougeEnemy*> FindWindEnemiesInRadius(const FVector& Center, float Radius, bool bRequireLineOfSight) const;
 	// Lift markers in the playable lobby define the two independent E zones.
 	TWeakObjectPtr<class AGreyboxBlock> LiftCab;
 	TWeakObjectPtr<class AGreyboxBlock> LiftCall;

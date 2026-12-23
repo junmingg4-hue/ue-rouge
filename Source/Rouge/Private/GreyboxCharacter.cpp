@@ -2,6 +2,9 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -210,22 +213,76 @@ void AGreyboxCharacter::BuildWeapons()
 	Box(Flash, TEXT("FireTip"), {12,0,0}, {3,1.5,1.5}, Fire);
 	Flash->SetVisibility(false, true);
 	Grip->SetRelativeLocation(FVector(29,13,-13));
+
+	// 太刀：疾风剑豪专属近战外观（/Game/Weapons/Katana/SM_Katana，CC0，见 ArtSource/Weapons/Katana/README.md）
+	// 模型为低模分材质槽，这里逐个槽换成灰盒纯色实例以匹配关卡风格；资产缺失时保持原有小刀方块。
+	if (UStaticMesh* KatanaMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Weapons/Katana/SM_Katana.SM_Katana")))
+	{
+		Katana = NewObject<UStaticMeshComponent>(this, TEXT("Katana"));
+		Katana->SetupAttachment(Grip);
+		Katana->SetStaticMesh(KatanaMesh);
+		Katana->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Katana->SetGenerateOverlapEvents(false);
+		Katana->SetCastShadow(false);
+		UMaterialInterface* BaseMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Greybox/Materials/M_GreyboxColor.M_GreyboxColor"));
+		const TArray<FStaticMaterial>& Slots = KatanaMesh->GetStaticMaterials();
+		for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
+		{
+			const FName SlotName = Slots[Slot].MaterialSlotName;
+			FLinearColor Color(0.5f, 0.56f, 0.66f, 1.f);
+			if (SlotName == TEXT("light_metal")) Color = FLinearColor(0.95f, 1.08f, 1.28f);
+			else if (SlotName == TEXT("metal")) Color = FLinearColor(0.34f, 0.42f, 0.56f);
+			else if (SlotName == TEXT("dark_metal")) Color = FLinearColor(0.2f, 0.26f, 0.36f);
+			else if (SlotName == TEXT("Golden")) Color = FLinearColor(1.55f, 0.98f, 0.22f);
+			else if (SlotName == TEXT("Guard")) Color = FLinearColor(0.08f, 0.1f, 0.14f);
+			else if (SlotName == TEXT("handle_stripes")) Color = FLinearColor(0.045f, 0.05f, 0.07f);
+			else if (SlotName == TEXT("triangles")) Color = FLinearColor(0.86f, 0.92f, 1.f);
+			if (UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(BaseMat, this))
+			{
+				MID->SetVectorParameterValue(TEXT("Color"), Color);
+				Katana->SetMaterial(Slot, MID);
+			}
+		}
+		// 模型原始约 1.1 单位长（导入后按 cm 计约 1.1 cm），缩放 90 倍得约 100 cm。
+		// 实测 SM_Katana 包围盒 y∈[-0.499, +0.608]：导入器把 OBJ 的 Y 取反了，
+		// 所以 UE 局部 **+Y 是刀柄**（约 +0.38~+0.61）、**-Y 是刀身与刀尖**（约 -0.50~-0.40），原点在刀身靠刀镡处。
+		// 要让局部 -Y（刀身）朝向握点 +X（前）：R(Yaw)·(0,-1,0) = (sinYaw, -cosYaw) = (1,0) → Yaw=90；
+		// 取 82 让刀尖略偏左，横过屏幕中线；刀镡落在握点附近。
+		// 刃口：网格里刃在局部 -X 侧（x≈-0.05 处 z=0 收薄，刀背在 x≈-0.01 处厚 ±0.0025），Yaw 82 会让刃朝左；
+		// 左→右横斩要刃口领先（朝右），所以绕刀身长轴（局部 Y）翻 180°：Pitch 180 把刃翻到局部 +X 侧 → 世界朝右。
+		Katana->SetRelativeLocationAndRotation(FVector(44.f, 6.f, -2.f), FRotator(180.f, 82.f, 0.f));
+		Katana->SetRelativeScale3D(FVector(90.f));
+		Katana->RegisterComponent();
+		Katana->SetVisibility(false, true);
+	}
 }
 
 void AGreyboxCharacter::PoseWeapons(const ARougeGameMode& Mode)
 {
 	const bool bKnife = Mode.HasKnife();
-	if (Knife->IsVisible() != bKnife)
+	// 持有疾风剑豪技能时普通小刀外观换成太刀（太刀资产缺失则退回小刀方块）
+	const bool bKatana = bKnife && Katana != nullptr && Mode.HasWindSkill();
+	const bool bShowKnife = bKnife && !bKatana;
+	if (Knife->IsVisible() != bShowKnife)
 	{
-		Knife->SetVisibility(bKnife, true);
+		Knife->SetVisibility(bShowKnife, true);
+	}
+	if (Katana && Katana->IsVisible() != bKatana)
+	{
+		Katana->SetVisibility(bKatana, true);
+	}
+	if (Pistol->IsVisible() == bKnife)
+	{
 		Pistol->SetVisibility(!bKnife, true);
 	}
 	const float Progress = Mode.ActionProgress();
 	const float Arc = FMath::Sin(PI * Progress);
-	FVector Offset(29,13,-13);
+	// 太刀：右手持握在右下，刀身略向左上倾，便于横扫覆盖屏幕中部
+	FVector Offset = bKatana ? FVector(33.f, 17.f, -21.f) : FVector(29,13,-13);
 	Offset.Y += WalkBlend * FMath::Sin(Stride) - .24f * AimSway;
 	Offset.Z -= WalkBlend * .7f * FMath::Sin(Stride * 2.f);
-	FRotator Pose(0,-8 - AimSway,WalkBlend * FMath::Cos(Stride));
+	FRotator Pose = bKatana ? FRotator(8.f, -14.f - AimSway, -14.f + WalkBlend * FMath::Cos(Stride))
+		: FRotator(0,-8 - AimSway,WalkBlend * FMath::Cos(Stride));
 	const auto& Tuning = Mode.GetCore().Tuning;
 	const bool bShooting = Mode.GetAction() == ECombatAction::Shot;
 	const bool bLit = bShooting && Progress * Tuning.PistolFireInterval < Tuning.FlashSeconds;
@@ -255,9 +312,23 @@ void AGreyboxCharacter::PoseWeapons(const ARougeGameMode& Mode)
 	case ECombatAction::Recover:
 	{
 		const float Stroke = Mode.GetAction() == ECombatAction::Swing ? Progress : 1 - Progress;
-		Offset += FVector(9,-17,6) * Stroke;
-		Pose.Yaw -= 35 * Stroke;
-		Pose.Roll = 75 * Stroke;
+		if (bKatana)
+		{
+			// 太刀横斩：先极短回拉到左侧蓄势（前 22%），再**从左前方向右前方**大弧度横扫
+			const float Windup = 0.22f;
+			const float Reach = FMath::Clamp(Stroke / Windup, 0.f, 1.f);                     // 0 待机 → 1 左侧蓄势
+			const float Sweep = FMath::Clamp((Stroke - Windup) / (1.f - Windup), 0.f, 1.f);  // 0 左侧 → 1 右侧
+			Offset += FVector(0.f, -32.f, 0.f) * Reach + FVector(10.f, 42.f, 5.f) * Sweep;
+			Pose.Pitch = 8.f - 16.f * Sweep;
+			Pose.Yaw = -14.f - 58.f * Reach + 110.f * Sweep;   // -14 → -72（左蓄势）→ +38（右收刀）
+			Pose.Roll = -14.f + 54.f * Reach - 84.f * Sweep;
+		}
+		else
+		{
+			Offset += FVector(9,-17,6) * Stroke;
+			Pose.Yaw -= 35 * Stroke;
+			Pose.Roll = 75 * Stroke;
+		}
 		break;
 	}
 	default: break;

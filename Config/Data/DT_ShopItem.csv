@@ -7,3 +7,4 @@ SHOP_AFFIX_KNIFE,小刀词条重塑,AffixReroll,60,20,3,0.50,True
 SHOP_STAT_MAXHP,基础数值提升（生命上限）,StatBoost,50,15,0,1.00,False
 SHOP_REFRESH_BOOST,刷新倾向增幅器,RefreshBoost,45,0,2,0.50,False
 SHOP_REVIVE,重生机会,Revive,120,0,0,1.00,False
+SHOP_RISK_02,铜接地线,RiskMitigation,40,10,0,1.00,False

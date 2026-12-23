@@ -1501,7 +1501,9 @@ void FRougeRun::NotifySkillAcquired(FName SkillId)
 	}
 	if (IsRiskLineActive())
 	{
-		RiskValue = ActiveRiskLineId == FName(TEXT("RISK_03")) ? 0.f : FMath::Max(0.f, Core->Tuning.RiskGainOnAcquire);
+		// 回炉过热（RISK_03）与雷殛（RISK_02）都从 0 起步；其余风险线沿用通用初始值。
+		const bool bZeroStart = ActiveRiskLineId == FName(TEXT("RISK_03")) || ActiveRiskLineId == FName(TEXT("RISK_02"));
+		RiskValue = bZeroStart ? 0.f : FMath::Max(0.f, Core->Tuning.RiskGainOnAcquire);
 	}
 }
 
@@ -1521,7 +1523,17 @@ void FRougeRun::MitigateRisk()
 	{
 		return;
 	}
-	RiskValue = FMath::Max(0.f, RiskValue - (ActiveRiskLineId == FName(TEXT("RISK_03")) ? Core->Tuning.FoundryShopCooling : Core->Tuning.RiskMitigationAmount));
+	// 商店缓解品幅度按风险线取各自调参：回炉过热用 FoundryShopCooling，雷殛用过载泄放 ThunderShopVent。
+	float Amount = Core->Tuning.RiskMitigationAmount;
+	if (ActiveRiskLineId == FName(TEXT("RISK_03")))
+	{
+		Amount = Core->Tuning.FoundryShopCooling;
+	}
+	else if (ActiveRiskLineId == FName(TEXT("RISK_02")))
+	{
+		Amount = Core->Tuning.ThunderShopVent;
+	}
+	RiskValue = FMath::Max(0.f, RiskValue - Amount);
 }
 
 bool FRougeRun::IsRiskWarning() const
@@ -1714,6 +1726,14 @@ int32 FRougeRun::GetKnifeDamage() const
 	{
 		Mult += A.StatPct;
 	}
+	// M5.5 ARCH_01 剑豪体魄：按等级提高小刀伤害
+	switch (GetSkillLevel(FName(TEXT("WS_BODY"))))
+	{
+	case 1: Mult += Core->Tuning.WindBodyKnifePct1; break;
+	case 2: Mult += Core->Tuning.WindBodyKnifePct2; break;
+	case 3: Mult += Core->Tuning.WindBodyKnifePct3; break;
+	default: break;
+	}
 	return FMath::Max(1, FMath::RoundToInt(Core->Tuning.KnifeDamage * Mult));
 }
 
@@ -1728,7 +1748,20 @@ int32 FRougeRun::GetPassiveCapHard() const
 
 int32 FRougeRun::GetPlayerMaxHP() const
 {
-	return Core ? FMath::Max(1, FMath::RoundToInt(Core->Tuning.PlayerMaxHP)) : 100;
+	if (!Core)
+	{
+		return 100;
+	}
+	// M5.5 ARCH_01 剑豪体魄：按等级提高生命上限
+	float Mult = 1.f;
+	switch (GetSkillLevel(FName(TEXT("WS_BODY"))))
+	{
+	case 1: Mult += Core->Tuning.WindBodyMaxHpPct1; break;
+	case 2: Mult += Core->Tuning.WindBodyMaxHpPct2; break;
+	case 3: Mult += Core->Tuning.WindBodyMaxHpPct3; break;
+	default: break;
+	}
+	return FMath::Max(1, FMath::RoundToInt(Core->Tuning.PlayerMaxHP * Mult));
 }
 
 void FRougeRun::TakePlayerDamage(int32 Amount)

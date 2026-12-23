@@ -723,6 +723,363 @@ struct FGreyboxTuningRow : public FTableRowBase
 	float FoundryChainCooldown = 6.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	float FoundryChainSpeedDuration = 1.5f;
+
+	// M5.5 WindSwordsman (ARCH_01) tuning (CSV).
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindMax = 100.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindOnKnifeHit = 8.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindOnKill = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindDecayDelay = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindDecayRate = 8.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindKnifeDamagePer10Pct = 0.03f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashDamagePct = 0.70f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashDamagePctUp = 1.00f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashLength = 600.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashLengthUp = 720.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashWidth = 120.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashWidthUp = 180.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashKnockback = 60.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashCooldown = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashWindPerHit = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashWindPerHitUp = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashWindCap = 12.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashWindCapUp = 18.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSlashKillHeal = 5.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepDistance = 450.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepDistanceUp = 550.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepDamagePct = 0.60f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepDamagePctUp = 0.90f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepCooldown = 8.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepWindPerEnemy = 8.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepWindCap = 16.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepHasteWindow = 1.5f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepRecoveryCut = 0.40f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepRefund = 1.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepRefundCap = 3.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindStepDuration = 0.15f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestRadius = 250.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestRadiusUp = 320.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestDamagePct = 0.80f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestDamagePctUp = 1.00f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestBonusPer10Pct = 0.06f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestCooldown = 12.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestKnockback = 40.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestKnockbackUp = 60.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestSecondPct = 0.60f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestSecondDelay = 0.4f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestStun = 0.5f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindTempestSecondThreshold = 50.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGapDuration = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGapDurationUp = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGapDamagePerStack = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGapDamagePerStackUp = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGapWindPerStack = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGapWindPerStackUp = 5.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGapSplashRadius = 200.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGapSplashPct = 0.50f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindBodyMaxHpPct1 = 0.20f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindBodyMaxHpPct2 = 0.35f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindBodyMaxHpPct3 = 0.50f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindBodyKnifePct1 = 0.12f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindBodyKnifePct2 = 0.24f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindBodyKnifePct3 = 0.36f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindBodyKillHeal1 = 3.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindBodyKillHeal2 = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindBodyKillHeal3 = 5.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindBodyKillHastePct = 0.10f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindBodyKillHasteTime = 2.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindComboDamagePct = 0.50f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindComboWind = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindComboRecoveryCut = 0.15f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindComboSplashRadius = 180.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindComboSplashPct = 0.50f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindComboHeal = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindComboRefund = 1.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGuardRadius = 300.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGuardPerEnemyPct = 0.04f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGuardCapPct1 = 0.16f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGuardCapPct2 = 0.24f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGuardWindPerProc = 1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindGuardWindProcPerSec = 3.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindRetaliateRadius = 200.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindRetaliatePct = 0.50f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindRetaliateKnockback = 80.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindRetaliateCooldown = 10.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSpiritThreshold = 60.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSpiritHastePct = 0.10f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSpiritRecoveryCut = 0.15f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSpiritDecayDelay = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSpiritGainPct = 0.25f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSpiritKnifePct = 0.10f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindSpiritAttackSpeedPct = 0.25f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 WindComboEvery = 3;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 WindGapMaxStacks = 3;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 WindReloadDoubleStack = 2;
+	/** 太刀（ARCH_01 流派特有近战）范围攻击：判定距离与半角（度） */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindKatanaRange = 240.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float WindKatanaHalfAngle = 60.f;
+
+	// M5.5 ThunderCaller (ARCH_02) tuning (CSV). 顺序与 DT_GreyboxTuning.csv 追加顺序一致。
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderChargeDuration = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderDetonatePerStackPct = 0.20f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderChainRange = 250.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderChainDecay = 0.50f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStrikeDamagePct = 0.60f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStrikeDamagePctUp = 0.80f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStrikeDamagePctMax = 1.00f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStrikeRange = 1200.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStrikeCooldown = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStrikeSplashRadius = 150.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStrikeSplashPct = 0.50f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStrikeFullSplashRadius = 200.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStrikeFullSplashPct = 0.50f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRingRadius = 350.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRingRadiusUp = 450.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRingDamagePct = 0.80f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRingDamagePctUp = 1.00f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRingCooldown = 12.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRingOrbRadius = 200.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRingOrbPct = 0.50f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRingChainRangeUp = 300.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStormDamagePct = 0.90f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStormDamagePctUp = 1.10f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStormCooldown = 25.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStormWeakPct = 0.40f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStormKillRefund = 1.5f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderStormRefundCap = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderPistolMarkedBonusPct = 0.20f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderChainDecayUp = 0.75f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderScatterRadius = 200.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderScatterPct1 = 0.40f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderScatterPct2 = 0.60f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderGuardRadius = 250.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderGuardPct1 = 0.30f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderGuardPct2 = 0.50f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderGuardCooldown1 = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderGuardCooldown2 = 3.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderGuardSlow = 0.3f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderOverloadPerStrike = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderOverloadPerRing = 12.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderOverloadPerStormBolt = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderOverloadStormCap = 20.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderOverloadPerDetonate = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderOverloadDecayDelay = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderOverloadDecayRate = 10.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderOverloadBonusPer20Pct1 = 0.08f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderOverloadBonusPer20Pct2 = 0.12f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderOverloadGainCut = 0.15f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderFatalSelfDamage = 20.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderFatalParalyzeTime = 2.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderFatalAftermath = 8.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderFatalBonusMult = 1.5f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderGroundVent1 = 15.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderGroundVent2 = 25.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderGroundVent3 = 25.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderGroundCooldown = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderGroundRadius = 200.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderDrainVent1 = 5.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderDrainVent2 = 8.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderDrainVent3 = 10.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderDrainCooldown = 1.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderDrainRadius = 200.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRodDrop1 = 50.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRodDrop2 = 40.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRodDrop3 = 30.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRodPause1 = 4.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRodPause2 = 5.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRodPause3 = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRodTrigger = 95.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderRodStormBonusPct = 0.50f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderExtCooldown = 8.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderExtCooldownUp = 6.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderExtBonusPct = 0.60f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderExtStun = 0.5f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float ThunderShopVent = 35.f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 ThunderChargeMax = 3;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 ThunderPistolCharge = 1;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 ThunderChainCount = 1;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 ThunderPistolExtraStack = 1;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 ThunderPistolReloadFullStack = 3;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 ThunderChainExtraLink = 1;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 ThunderScatterTargets2 = 2;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 ThunderGroundTargets3 = 2;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 ThunderDrainTargets3 = 1;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	int32 ThunderExtExtraBounce = 1;
 };
 
 /** DT_RiskLine：风险资源/致命线 */

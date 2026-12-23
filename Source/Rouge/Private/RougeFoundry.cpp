@@ -234,7 +234,8 @@ void ARougeGameMode::TickFoundry(float DeltaSeconds)
 	FoundryChainCooldown = FMath::Max(0.f, FoundryChainCooldown - DeltaSeconds);
 	if (ACharacter* Player = UGameplayStatics::GetPlayerCharacter(this, 0))
 	{
-		Player->GetCharacterMovement()->MaxWalkSpeed = Core.Tuning.PlayerWalkSpeed * (FoundryChainCooldown > Core.Tuning.FoundryChainCooldown - Core.Tuning.FoundryChainSpeedDuration ? Core.Tuning.FoundryChainSpeedMultiplier : 1.f);
+		(void)Player;
+		UpdatePlayerMaxWalkSpeed();
 	}
 	HeatMarkerTimer -= DeltaSeconds;
 	for (auto It = HeatTargets.CreateIterator(); It; ++It)

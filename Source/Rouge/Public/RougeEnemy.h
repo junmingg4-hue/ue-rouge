@@ -15,7 +15,7 @@ public:
 	ARougeEnemy();
 	virtual void Tick(float DeltaSeconds) override;
 	void InitEnemy(ARougeGameMode* Mode, bool bElite);
-	void ApplyHit(int32 Damage, FVector Direction);
+	void ApplyHit(int32 Damage, FVector Direction, float KnockbackOverride = -1.f);
 	void PauseFromHeat(float Seconds) { Stun = FMath::Max(Stun, Seconds); Windup = 0.f; StopChasing(); }
 	bool IsElite() const { return bHeavy; }
 	int32 GetHP() const { return HP; }

@@ -363,7 +363,7 @@ void URougeUIWidget::UpdateHudTexts()
 	const float Bloom = GM->GetAction() == ECombatAction::Shot ? 1.f - GM->ActionProgress() : 0.f;
 	Reticle->SetRenderScale(FVector2D(1.f + .42f * Bloom + (GM->KilledTarget() ? .55f : 0.f)));
 	Reticle->SetColorAndOpacity(FSlateColor(GM->KilledTarget() ? FLinearColor(1,.17,.03) : GM->HitTarget() ? ColOk : ColText));
-	FString WeaponLabel = GM->HasKnife() ? FString(TEXT("小刀")) :
+	FString WeaponLabel = GM->HasKnife() ? FString(GM->HasWindSkill() ? TEXT("太刀") : TEXT("小刀")) :
 		FString::Printf(TEXT("手枪  %d / %d"), GM->GetAmmo(), Core.Tuning.MagazineSize);
 	switch (GM->GetAction())
 	{
@@ -433,10 +433,20 @@ void URougeUIWidget::UpdateHudTexts()
 		}
 		HudLine4->SetText(FText::FromString(FString::Printf(
 			TEXT("通用计数 %d ｜ 保底 %d/%d ｜ 当前伤害 %d ｜ 被动 %d/%d%s"),
-			Run.GetGenericCount(), Run.PityCounter, Core.Growth.PityInterval, GM->HasKnife() ? Run.GetKnifeDamage() : Run.GetPistolDamage(),
+			Run.GetGenericCount(), Run.PityCounter, Core.Growth.PityInterval, GM->HasKnife() ? GM->GetWindKnifeDamage() : Run.GetPistolDamage(),
 			Run.GetPassiveCount(), Run.PassiveCap, *RiskText)));
-		const FString FoundryStatus = GM->GetFoundryStatus();
-		if (!FoundryStatus.IsEmpty()) HudLine4->SetText(FText::FromString(FoundryStatus));
+		FString ModuleStatus = GM->GetFoundryStatus();
+		const FString WindStatus = GM->GetWindStatus();
+		if (!WindStatus.IsEmpty())
+		{
+			ModuleStatus += ModuleStatus.IsEmpty() ? WindStatus : FString(TEXT("  ｜  ")) + WindStatus;
+		}
+		const FString ThunderStatus = GM->GetThunderStatus();
+		if (!ThunderStatus.IsEmpty())
+		{
+			ModuleStatus += ModuleStatus.IsEmpty() ? ThunderStatus : FString(TEXT("  ｜  ")) + ThunderStatus;
+		}
+		if (!ModuleStatus.IsEmpty()) HudLine4->SetText(FText::FromString(ModuleStatus));
 
 		FString Status;
 		FLinearColor StatusColor = ColOk;
@@ -824,8 +834,13 @@ void URougeUIWidget::BuildShopModal()
 			switch (Row->Category)
 			{
 			case EShopCategory::RiskMitigation:
-				Line2 = FString::Printf(TEXT("类别：%s ｜ 效果：风险值 -%.0f（占位，缓解致命线）"), *CatName, Run.ActiveRiskLineId == FName(TEXT("RISK_03")) ? Core.Tuning.FoundryShopCooling : Core.Tuning.RiskMitigationAmount);
+			{
+				float Mitigation = Core.Tuning.RiskMitigationAmount;
+				if (Run.ActiveRiskLineId == FName(TEXT("RISK_03"))) Mitigation = Core.Tuning.FoundryShopCooling;
+				else if (Run.ActiveRiskLineId == FName(TEXT("RISK_02"))) Mitigation = Core.Tuning.ThunderShopVent;
+				Line2 = FString::Printf(TEXT("类别：%s ｜ 效果：风险值 -%.0f（占位，缓解致命线）"), *CatName, Mitigation);
 				break;
+			}
 			case EShopCategory::RefreshTicket:
 				Line2 = FString::Printf(TEXT("类别：%s ｜ 效果：下一次升级三选一额外 +1 次刷新（可累加）"), *CatName);
 				break;

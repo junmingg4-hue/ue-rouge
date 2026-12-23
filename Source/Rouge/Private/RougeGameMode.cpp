@@ -253,6 +253,8 @@ void ARougeGameMode::Tick(float DeltaSeconds)
 		if (Phase == ERougePhase::Combat || Phase == ERougePhase::Intermission)
 		{
 			TickFoundry(DeltaSeconds);
+			TickWind(DeltaSeconds);
+			TickThunder(DeltaSeconds);
 		}
 	}
 
@@ -418,6 +420,8 @@ FVector ARougeGameMode::ApproachPoint(const ARougeEnemy* Self, const FVector& Ta
 void ARougeGameMode::ClearAllEnemies()
 {
 	ResetFoundryEncounter();
+	ResetWindEncounter();
+	ResetThunderEncounter();
 	TArray<TObjectPtr<ARougeEnemy>> Copy = ActiveEnemies;
 	ActiveEnemies.Reset();
 	for (const TObjectPtr<ARougeEnemy>& Enemy : Copy)
@@ -460,6 +464,8 @@ void ARougeGameMode::UpdateWeapon(float Dt, const FVector& Start, const FVector&
 	EWeaponTarget Select, bool bReload, bool bAttack)
 {
 	if (Phase == ERougePhase::LiftArrival || bDeparting || Overlay != ERougeOverlay::None || !Core.bValid || Phase == ERougePhase::NotStarted || Phase == ERougePhase::GameOver) return;
+	// 惊雷使：雷殛麻痹期间不能移动、开火、放技能
+	if (ThunderParalyzeTime > 0.f) return;
 	const auto& T = Core.Tuning;
 	HitFlash = FMath::Max(0.f, HitFlash - Dt);
 	DamageFlash = FMath::Max(0.f, DamageFlash - Dt);
@@ -474,7 +480,8 @@ void ARougeGameMode::UpdateWeapon(float Dt, const FVector& Start, const FVector&
 		if (Remaining > 0) return;
 		if (Action == ECombatAction::Swing)
 		{
-			BeginAction(ECombatAction::Recover, T.KnifeRecovery);
+			BeginAction(ECombatAction::Recover, WindPendingRecovery > 0.f ? WindPendingRecovery : T.KnifeRecovery);
+			WindPendingRecovery = 0.f;
 			Strike(Start, Dir);
 			return;
 		}
@@ -484,6 +491,8 @@ void ARougeGameMode::UpdateWeapon(float Dt, const FVector& Start, const FVector&
 			Feedback->Sound(TEXT("Latch"));
 			PublishSkillEvent(TEXT("ReloadCompleted"), nullptr);
 			FoundryOnReload();
+			WindOnReload();
+			ThunderOnReload();
 		}
 		BeginAction(ECombatAction::Ready, 0);
 	}
@@ -503,7 +512,14 @@ void ARougeGameMode::UpdateWeapon(float Dt, const FVector& Start, const FVector&
 	if (HasKnife())
 	{
 		Feedback->Sound(TEXT("Slash"));
-		BeginAction(ECombatAction::Swing, T.KnifeWindup);
+		// 踏风步 2 级窗口：下一次小刀挥砍的恢复缩短（在此消耗）
+		bWindNextSwingHaste = WindStepWindow > 0.f && WindLevel(FName(TEXT("SKILL_01_01"))) >= 2;
+		if (bWindNextSwingHaste)
+		{
+			WindStepWindow = 0.f;
+		}
+		WindPendingRecovery = ComputeWindRecovery(T.KnifeRecovery);
+		BeginAction(ECombatAction::Swing, T.KnifeWindup * GetWindWindupFactor());
 		return;
 	}
 	--Ammo;
@@ -519,22 +535,67 @@ void ARougeGameMode::Strike(const FVector& Start, const FVector& Dir)
 	FCollisionQueryParams Params;
 	Params.AddIgnoredActor(UGameplayStatics::GetPlayerPawn(this, 0));
 	FHitResult Hit;
+	// 疾风剑豪：普通挥砍换成太刀范围攻击（前方扇形内所有未被掩体遮挡的敌人）
+	const bool bWindKatana = HasKnife() && HasWindSkill();
+	TArray<FHitResult> KnifeHits;
 	if (HasKnife())
 	{
-		// 每刀只打中视野内最近且未被掩体遮挡的目标。
-		double Best = T.KnifeRange;
-		const double MinDot = FMath::Cos(FMath::DegreesToRadians(T.KnifeHalfAngle));
-		for (ARougeEnemy* Enemy : ActiveEnemies)
+		if (bWindKatana)
 		{
-			FVector Aim = Enemy->GetActorLocation();
-			Aim.Z = FMath::Min(Start.Z, Aim.Z + T.EnemyCapsuleHalfHeight - T.EnemyCapsuleRadius);
-			const FVector Delta = Aim - Start;
-			if (Delta.Size() > Best || FVector::DotProduct(Dir, Delta.GetSafeNormal()) < MinDot) continue;
-			FHitResult Candidate;
-			if (GetWorld()->LineTraceSingleByChannel(Candidate, Start, Aim, ECC_Visibility, Params) && Candidate.GetActor() == Enemy)
+			struct FKatanacand { FHitResult Hit; double Dist; };
+			TArray<FKatanacand> Candidates;
+			const double Range = T.WindKatanaRange;
+			const double MinDot = FMath::Cos(FMath::DegreesToRadians(T.WindKatanaHalfAngle));
+			for (ARougeEnemy* Enemy : ActiveEnemies)
 			{
-				Best = Delta.Size();
-				Hit = Candidate;
+				if (!IsValid(Enemy) || Enemy->GetHP() <= 0)
+				{
+					continue;
+				}
+				FVector Aim = Enemy->GetActorLocation();
+				Aim.Z = FMath::Min(Start.Z, Aim.Z + T.EnemyCapsuleHalfHeight - T.EnemyCapsuleRadius);
+				const FVector Delta = Aim - Start;
+				const double Dist = Delta.Size();
+				if (Dist > Range || Dist <= UE_DOUBLE_SMALL_NUMBER || FVector::DotProduct(Dir, Delta / Dist) < MinDot)
+				{
+					continue;
+				}
+				FHitResult Candidate;
+				if (GetWorld()->LineTraceSingleByChannel(Candidate, Start, Aim, ECC_Visibility, Params) && Candidate.GetActor() == Enemy)
+				{
+					FKatanacand Entry;
+					Entry.Hit = Candidate;
+					Entry.Dist = Dist;
+					Candidates.Add(Entry);
+				}
+			}
+			Candidates.Sort([](const FKatanacand& A, const FKatanacand& B) { return A.Dist < B.Dist; });
+			for (const FKatanacand& Entry : Candidates)
+			{
+				KnifeHits.Add(Entry.Hit);
+			}
+		}
+		else
+		{
+			// 普通小刀：每刀只打中视野内最近且未被掩体遮挡的目标。
+			double Best = T.KnifeRange;
+			const double MinDot = FMath::Cos(FMath::DegreesToRadians(T.KnifeHalfAngle));
+			for (ARougeEnemy* Enemy : ActiveEnemies)
+			{
+				FVector Aim = Enemy->GetActorLocation();
+				Aim.Z = FMath::Min(Start.Z, Aim.Z + T.EnemyCapsuleHalfHeight - T.EnemyCapsuleRadius);
+				const FVector Delta = Aim - Start;
+				if (Delta.Size() > Best || FVector::DotProduct(Dir, Delta.GetSafeNormal()) < MinDot) continue;
+				FHitResult Candidate;
+				if (GetWorld()->LineTraceSingleByChannel(Candidate, Start, Aim, ECC_Visibility, Params) && Candidate.GetActor() == Enemy)
+				{
+					Best = Delta.Size();
+					Hit = Candidate;
+				}
+			}
+			if (Cast<ARougeEnemy>(Hit.GetActor()))
+			{
+				KnifeHits.Add(Hit);
 			}
 		}
 	}
@@ -542,16 +603,50 @@ void ARougeGameMode::Strike(const FVector& Start, const FVector& Dir)
 	{
 		GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Dir * T.PistolRange, ECC_Visibility, Params);
 	}
-	const bool bFirstPistolShot = !HasKnife() && bFoundryFirstShot;
-	if (!HasKnife()) bFoundryFirstShot = false;
+	if (HasKnife())
+	{
+		// 一次挥砍内的所有命中目标：断风计数/基础剑意按「每次挥砍至多一次」，伤害逐目标独立结算
+		bWindSwingCombo = false;
+		WindLastSwingTargets = KnifeHits.Num();
+		for (int32 Index = 0; Index < KnifeHits.Num(); ++Index)
+		{
+			const FHitResult& KnifeHit = KnifeHits[Index];
+			ARougeEnemy* Enemy = Cast<ARougeEnemy>(KnifeHit.GetActor());
+			if (!IsValid(Enemy))
+			{
+				continue;
+			}
+			HitFlash = T.FeedbackTime;
+			int32 Damage = GetWindKnifeDamage();
+			PublishSkillEvent(TEXT("KnifeHit"), Enemy, Damage);
+			if (DetonateHeat(Enemy, true, Damage))
+			{
+				continue;
+			}
+			// M5.5 疾风剑豪：断风连击、风隙引爆、剑意获取
+			ApplyWindKnifeOnHit(Enemy, Damage, Dir, Index == 0);
+			bKill = Enemy->GetHP() <= Damage;
+			if (bKill)
+			{
+				WindOnKnifeKill();
+			}
+			Feedback->Blood(bKill ? Enemy->GetActorLocation() : FVector(KnifeHit.ImpactPoint), Dir, bKill, Enemy->IsElite());
+			Enemy->ApplyHit(Damage, Dir);
+		}
+		return;
+	}
+	const bool bFirstPistolShot = bFoundryFirstShot;
+	bFoundryFirstShot = false;
 	if (auto* Enemy = Cast<ARougeEnemy>(Hit.GetActor()))
 	{
 		HitFlash = T.FeedbackTime;
-		const int32 Damage = HasKnife() ? Run.GetKnifeDamage() : Run.GetPistolDamage();
-	PublishSkillEvent(HasKnife() ? TEXT("KnifeHit") : TEXT("PistolHit"), Enemy, Damage);
-		if (HasKnife() && DetonateHeat(Enemy, true, Damage)) return;
+		int32 Damage = Run.GetPistolDamage();
+		PublishSkillEvent(TEXT("PistolHit"), Enemy, Damage);
 		const int32 PistolLevel = Run.GetSkillLevel(FName(TEXT("RF_PISTOL")));
-		if (!HasKnife() && PistolLevel > 0 && Enemy->GetHP() > Damage)
+		WindOnPistolHit(Enemy);
+		// 惊雷使：手枪命中叠电荷（蓄雷弹 2 级命中前 3 层增伤、3 级换弹首发叠满）
+		ThunderOnPistolHit(Enemy, Damage);
+		if (PistolLevel > 0 && Enemy->GetHP() > Damage)
 		{
 			const bool bWeakPoint = Hit.ImpactPoint.Z > Enemy->GetActorLocation().Z + 25.f;
 			int32& Streak = HeatTargets.FindOrAdd(Enemy).PistolHits;
@@ -563,10 +658,17 @@ void ARougeGameMode::Strike(const FVector& Start, const FVector& Dir)
 			}
 		}
 		bKill = Enemy->GetHP() <= Damage;
-		Feedback->Blood(bKill ? Enemy->GetActorLocation() : Hit.ImpactPoint, Dir, bKill, Enemy->IsElite());
+		const bool bHadThunderCharge = GetThunderCharges(Enemy) > 0;
+		const FVector EnemyLoc = Enemy->GetActorLocation();
+		Feedback->Blood(bKill ? EnemyLoc : Hit.ImpactPoint, Dir, bKill, Enemy->IsElite());
 		Enemy->ApplyHit(Damage, Dir);
+		if (bKill)
+		{
+			// 惊雷使：亲手击杀带电敌人 → 静电引流 / 散雷（只认手枪直击与技能直接击杀）
+			ThunderOnDirectKill(EnemyLoc, bHadThunderCharge, 0);
+		}
 	}
-	else if (!HasKnife() && Hit.bBlockingHit)
+	else if (Hit.bBlockingHit)
 	{
 		Feedback->Wall(Hit);
 	}
@@ -579,6 +681,19 @@ void ARougeGameMode::DamagePlayer(int32 Amount)
 		return;
 	}
 	if (Overlay == ERougeOverlay::StarterChooser || Overlay == ERougeOverlay::Death)
+	{
+		return;
+	}
+	// M5.5 踏风步 3 级：冲刺期间不受伤害
+	if (bWindDashing && WindLevel(FName(TEXT("SKILL_01_01"))) >= 3)
+	{
+		return;
+	}
+	// M5.5 惊雷使：静电回击（受击时反击，自伤不触发）
+	ThunderOnPlayerDamaged(Amount);
+	// M5.5 回风：按周围敌人数减伤，并触发 3 级反击
+	WindOnPlayerDamaged(Amount);
+	if (Amount <= 0)
 	{
 		return;
 	}
@@ -666,6 +781,7 @@ void ARougeGameMode::AdvanceFloor()
 	}
 	// The snapshot belongs to the destination floor and includes the previous shop purchases.
 	ResetFoundryEncounter();
+	ResetThunderEncounter();
 	SaveFloorCheckpoint();
 	EnterLiftArrival();
 }
@@ -772,6 +888,31 @@ void ARougeGameMode::HandleRiskTick(float DeltaSeconds)
 	{
 		return;
 	}
+	// 惊雷使（RISK_02 雷殛）：过载只由技能增长/衰减（见 RougeThunder.cpp），不吃通用每秒涨值；
+	// 致命不走通用死亡/回档，而是自身受罚（麻痹 + 自伤 + 过载清零 + 余悸，不回档）。
+	if (Run.ActiveRiskLineId == FName(TEXT("RISK_02")))
+	{
+		if (Run.IsRiskFatal())
+		{
+			TriggerThunderFatal();
+			return;
+		}
+		if (Run.IsRiskWarning())
+		{
+			if (!bRiskWarningNotified)
+			{
+				bRiskWarningNotified = true;
+				SetHint(FString::Printf(TEXT("⚠ 过载逼近致命：%.0f / 致命 %.0f——接地线、静电引流或商店铜接地线可泄放"),
+					Run.RiskValue, Run.GetActiveRiskLine() ? Run.GetActiveRiskLine()->FatalThreshold : 100.f),
+					Core.Tuning.HintDuration);
+			}
+		}
+		else
+		{
+			bRiskWarningNotified = false;
+		}
+		return;
+	}
 	if (Run.ActiveRiskLineId != FName(TEXT("RISK_03"))) Run.AddRisk(Core.Tuning.RiskGainPerSecond * DeltaSeconds);
 	if (Run.IsRiskFatal())
 	{
@@ -837,6 +978,9 @@ void ARougeGameMode::HandlePlayerDeath(bool bFromRisk)
 			const int32 RevivesAfterDeath = Run.RevivesRemaining - 1;
 			const FFloorCheckpoint& Checkpoint = FloorCheckpoint.GetValue();
 			Run = Checkpoint.RunState;
+			ResetWindEncounter();
+			ResetThunderEncounter();
+			Run.PlayerHP = FMath::Min(Run.PlayerHP, Run.GetPlayerMaxHP());
 			PublishSkillEvent(TEXT("RunRestored"), nullptr);
 			for (const FRougeOwnedSkill& Owned : Run.Library) OnSkillChanged.Broadcast(Owned.SkillId, Owned.Level);
 			Run.RevivesRemaining = RevivesAfterDeath;
@@ -934,6 +1078,7 @@ void ARougeGameMode::UI_DraftPick(int32 Index)
 		RefreshUI();
 		return;
 	}
+	const int32 OldMaxHP = Run.GetPlayerMaxHP();
 	FString Err;
 	if (!Run.ApplyDraftCandidate(Index, NAME_None, &Err))
 	{
@@ -941,6 +1086,13 @@ void ARougeGameMode::UI_DraftPick(int32 Index)
 		RefreshUI();
 		return;
 	}
+	// 剑豪体魄：上限提高时把新增的生命一并补上
+	const int32 NewMaxHP = Run.GetPlayerMaxHP();
+	if (NewMaxHP > OldMaxHP)
+	{
+		Run.PlayerHP += NewMaxHP - OldMaxHP;
+	}
+	Run.PlayerHP = FMath::Min(Run.PlayerHP, NewMaxHP);
 	if (!PickedSkill.IsNone()) OnSkillChanged.Broadcast(PickedSkill, Run.GetSkillLevel(PickedSkill));
 	OnDraftFinished();
 }
@@ -968,12 +1120,28 @@ void ARougeGameMode::UI_DraftPickDiscard(int32 Index)
 	FString Err;
 	const FName NewSkill = PendingReplaceSkillId;
 	const FName DiscardedSkill = Options[Index];
+	const int32 OldMaxHP = Run.GetPlayerMaxHP();
 	if (CandIdx == INDEX_NONE || !Run.ApplyDraftCandidate(CandIdx, Options[Index], &Err))
 	{
 		SetHint(FString::Printf(TEXT("替换失败：%s"), *Err), 4.f);
 		RefreshUI();
 		return;
 	}
+	// 丢弃的是剑豪技能：清理其持续状态；生命上限变化按新旧上限差额调整
+	if (IsWindSkillId(DiscardedSkill))
+	{
+		ResetWindEncounter();
+	}
+	if (IsThunderSkillId(DiscardedSkill))
+	{
+		ResetThunderEncounter();
+	}
+	const int32 NewMaxHP = Run.GetPlayerMaxHP();
+	if (NewMaxHP > OldMaxHP)
+	{
+		Run.PlayerHP += NewMaxHP - OldMaxHP;
+	}
+	Run.PlayerHP = FMath::Min(Run.PlayerHP, NewMaxHP);
 	OnSkillChanged.Broadcast(DiscardedSkill, 0);
 	OnSkillChanged.Broadcast(NewSkill, Run.GetSkillLevel(NewSkill));
 	OnDraftFinished();
@@ -1218,6 +1386,17 @@ void ARougeGameMode::RougeHelp()
 		TEXT("RougePity                把保底计数设为间隔，下次升级必触发保底"),
 		TEXT("RougeAffix               打印初始手枪/小刀词条、武器改造等级与伤害"),
 		TEXT("RougeReroll <武器> <槽>  1=手枪 2=小刀，槽从 1 起；例：RougeReroll 1 1"),
+		TEXT("---- M5.5 新增 ----"),
+		TEXT("RougeAddSkill <技能ID> [等级]  直接获得/设置技能等级，例：RougeAddSkill WS_BODY 3"),
+		TEXT("RougeWind                打印剑意 / 风起 / 冷却 / 断风连击 / 风隙"),
+		TEXT("RougeSetWind <值>        设置剑意（0—100），例：RougeSetWind 80"),
+		TEXT("RougeCast <0|1|2>        按当前视角施放剑豪技能：0=Q 起风斩 1=F 踏风步 2=G 旋风斩"),
+		TEXT("RougeWeapon <1|2>       切换武器：1=手枪 2=小刀（持有疾风剑豪技能时为太刀）"),
+		TEXT("RougeAttack              按当前视角攻击一次（近战挥砍/手枪射击），例：RougeAttack"),
+		TEXT("---- M5.5 惊雷使（ARCH_02）----"),
+		TEXT("RougeThunder             打印电荷 / 过载 / 冷却 / 雷殛与避雷针状态"),
+		TEXT("RougeSetThunder <值>     设置过载（0—100）并判定避雷针/雷殛，例：RougeSetThunder 96"),
+		TEXT("RougeCast <0|1|2>        持有惊雷使时：0=Q 引雷 1=F 雷环 2=G 万雷（与剑豪共用指令，按持有者路由）"),
 	};
 	for (const TCHAR* L : Lines)
 	{

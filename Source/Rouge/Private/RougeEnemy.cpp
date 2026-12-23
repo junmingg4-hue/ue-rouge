@@ -64,7 +64,7 @@ void ARougeEnemy::InitEnemy(ARougeGameMode* Mode, bool bElite)
 	}
 }
 
-void ARougeEnemy::ApplyHit(int32 Damage, FVector Direction)
+void ARougeEnemy::ApplyHit(int32 Damage, FVector Direction, float KnockbackOverride)
 {
 	if (HP <= 0 || !GameMode.IsValid()) return;
 	HP -= Damage;
@@ -73,7 +73,7 @@ void ARougeEnemy::ApplyHit(int32 Damage, FVector Direction)
 	Stun = GameMode->GetCore().Tuning.HitStun;
 	Chest->SetVectorParameterValueOnMaterials(TEXT("Color"), FVector(4,3,2));
 	Arm->SetRelativeLocationAndRotation({12,30,22}, FRotator(-55,0,0));
-	const float Push = GameMode->GetCore().Tuning.ImpactPush * (bHeavy ? .5f : 1.f);
+	const float Push = KnockbackOverride >= 0.f ? KnockbackOverride : GameMode->GetCore().Tuning.ImpactPush * (bHeavy ? .5f : 1.f);
 	AddActorWorldOffset(Direction.GetSafeNormal2D() * Push, true);
 	Body->SetRelativeRotation(FRotator(18,0,0));
 	if (HP <= 0)

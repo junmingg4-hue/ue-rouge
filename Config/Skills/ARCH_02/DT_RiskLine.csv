@@ -1,0 +1,2 @@
+RowName,DisplayName,ArchetypeId,MaxValue,WarningThreshold,FatalThreshold,MitigationShopItemId
+RISK_02,雷殛,ARCH_02,100.0,70.0,100.0,SHOP_RISK_02

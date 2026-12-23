@@ -1,4 +1,9 @@
 RowName,DisplayName,ArchetypeId,SkillType,MaxLevel,IsStarter,InNormalPool,GrantsLethalRisk,IsExternalVersion,WeaponTarget,Description,RequiredAnySkills,RequiredRiskArchetype,ExclusiveGroup,PityEligible
-SKILL_01_00,流派01-启动技能,ARCH_01,Active,4,True,False,False,False,None,开局六选一候选；1级低强度，无风险线,,,,False
-SKILL_01_01,流派01-主动技能A,ARCH_01,Active,4,False,True,False,False,None,,,,,True
-SKILL_01_02,流派01-被动技能B,ARCH_01,Passive,4,False,True,False,False,Pistol,可改造初始手枪,,,,False
+SKILL_01_00,起风斩,ARCH_01,Active,3,True,False,False,False,None,Q 向前方斩出贯穿风刃，伤害并击退敌人、获得剑意。1级 伤害为小刀伤害70%（14）、长600、宽120、击退60、冷却6秒，每命中一名敌人+4剑意（每次至多12）；2级 伤害100%（20）、长720、宽180；3级 每命中一名敌人额外+2剑意（每次至多18），风刃击杀回复5生命。,,,,False
+SKILL_01_01,踏风步,ARCH_01,Active,3,False,True,False,False,None,F 向移动方向冲刺并伤害沿途敌人。1级 冲刺450，穿过的敌人受小刀伤害60%并获8剑意/名（每次至多16），冷却8秒；2级 冲刺550、伤害90%，冲刺后1.5秒内下一次小刀挥砍恢复缩短40%；3级 冲刺期间不受伤害，每穿过一名敌人使旋风斩冷却缩短1秒（每次至多3秒）。,,,,True
+WS_TEMPEST,旋风斩,ARCH_01,Active,3,False,True,False,False,None,G 横扫周身并消耗全部剑意增伤。1级 半径250、伤害为小刀伤害80%、每消耗10点剑意+6%、冷却12秒；2级 半径320、伤害100%、击退60；3级 消耗剑意≥50时0.4秒后追加回风二段（60%伤害并停顿0.5秒）。,SKILL_01_00|WS_KNIFE,,,True
+SKILL_01_02,枪斗术,ARCH_01,Passive,3,False,True,False,False,Pistol,手枪命中叠风隙，小刀命中引爆。1级 手枪命中叠1层风隙（持续4秒、至多3层），小刀命中带风隙目标时消耗全部层数，每层额外4伤害并+4剑意；2级 持续6秒、每层6伤害并+5剑意；3级 3层引爆对周围200溅射50%伤害，换弹后首发命中直接叠2层。,,,,False
+WS_BODY,剑豪体魄,ARCH_01,Passive,3,False,True,False,False,None,近战核心体魄：生命上限与小刀伤害提高，击杀回复生命。1级 生命上限+20%、小刀伤害+12%、击杀回复3生命；2级 生命上限+35%、小刀伤害+24%、击杀回复4；3级 生命上限+50%、小刀伤害+36%、击杀回复5，且击杀后2秒移速+10%。,,,,True
+WS_KNIFE,断风刀,ARCH_01,Passive,3,False,True,False,False,Knife,小刀改造：每第3次命中触发断风。1级 该刀伤害+50%并额外获得6剑意；2级 小刀挥砍恢复缩短15%，断风对周围180内至多1名敌人溅射50%伤害；3级 断风回复4生命，并使踏风步与旋风斩剩余冷却各缩短1秒。,,,,False
+WS_GUARD,回风,ARCH_01,Passive,3,False,True,False,False,None,近身减伤：按周围敌人数减免所受伤害。1级 300内每名敌人使受伤-4%（至多-16%）；2级 上限-24%，每次减免触发时+1剑意（每秒至多3次）；3级 每10秒一次，受击时向周围200释放回风，造成小刀伤害50%并击退80。,,,,True
+WS_SPIRIT,疾风剑心,ARCH_01,Passive,3,False,True,False,False,None,剑意充盈时进入风起。1级 剑意≥60进入风起：移速+10%、小刀挥砍恢复-15%，脱战衰减延后至6秒；2级 所有剑意获取+25%，风起时小刀伤害+10%；3级 风起时小刀攻速再+25%（挥砍前摇与恢复时间×0.8）。,SKILL_01_00|WS_KNIFE,,,True

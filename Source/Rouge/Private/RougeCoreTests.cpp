@@ -88,10 +88,10 @@ bool FRougeCoreLoadTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("配置全部加载成功"), Core.bValid);
 	TestEqual(TEXT("流派表行数"), Core.Archetypes.Num(), 7);
 	TestEqual(TEXT("非通用流派数"), Core.ArchetypeOrder.Num() - (Core.IsGenericArchetype(FName(TEXT("ARCH_GENERIC"))) ? 1 : 0), 6);
-	TestEqual(TEXT("技能表行数"), Core.Skills.Num(), 29);
+	TestEqual(TEXT("技能表行数"), Core.Skills.Num(), 43);
 	TestEqual(TEXT("楼层表行数"), Core.Floors.Num(), 5);
 	TestEqual(TEXT("波次表行数"), Core.Waves.Num(), 13);
-	TestEqual(TEXT("商店表行数"), Core.ShopItems.Num(), 8);
+	TestEqual(TEXT("商店表行数"), Core.ShopItems.Num(), 9);
 	TestEqual(TEXT("三态权重行数"), Core.DraftStates.Num(), 3);
 
 	// 成长参数必须来自表（对照 M0 占位数据）
@@ -1137,7 +1137,7 @@ bool FRougeM3ExternalVersionTest::RunTest(const FString& Parameters)
 	const FName FirstLine = D.ActiveRiskLineId;
 	D.NotifySkillAcquired(External);
 	TestEqual(TEXT("外援版不产生第二条致命线"), D.ActiveRiskLineId, FirstLine);
-	TestEqual(TEXT("风险线表只有一条占位线"), Core.RiskLines.Num(), 1);
+	TestEqual(TEXT("风险线表两条（雷殛/回炉过热）"), Core.RiskLines.Num(), 2);
 	return true;
 }
 
@@ -1159,7 +1159,7 @@ bool FRougeM3RiskLineTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("获得首个致命技能激活风险线"), Run.IsRiskLineActive());
 	const FRiskLineRow* Line = Run.GetActiveRiskLine();
 	TestTrue(TEXT("风险线读表成功"), Line != nullptr);
-	TestEqual(TEXT("风险线为表中唯一行"), Run.ActiveRiskLineId, FName(TEXT("RISK_03")));
+	TestEqual(TEXT("首个致命技能对应的风险线"), Run.ActiveRiskLineId, FName(TEXT("RISK_03")));
 	if (!Line) { return true; }
 	TestTrue(TEXT("回炉风险始于零"), NearF(Run.RiskValue, 0.f));
 	TestTrue(TEXT("阈值关系读表"), Line->WarningThreshold < Line->FatalThreshold && Line->FatalThreshold <= Line->MaxValue);
@@ -1243,7 +1243,7 @@ bool FRougeM3WeaponAffixTest::RunTest(const FString& Parameters)
 	if (!Core.bValid) { AddError(TEXT("配置未加载，跳过")); return false; }
 
 	const FName PistolMod(TEXT("SKILL_01_02"));
-	const FName KnifeMod(TEXT("SKILL_02_02"));
+	const FName KnifeMod(TEXT("WS_KNIFE"));
 	TestFalse(TEXT("找到手枪改造技能"), PistolMod.IsNone());
 	TestFalse(TEXT("找到小刀改造技能"), KnifeMod.IsNone());
 	// 表中带 WeaponTarget 的流派数（配置数据是否覆盖每个流派，见 M3 报告待确认）
@@ -1400,6 +1400,176 @@ bool FRougePathTest::RunTest(const FString&)
 	}
 	AddError(TEXT("请在 L_Greybox_Floor 编辑器地图执行导航回归"));
 	return false;
+}
+
+// ---- M5.5 ARCH_01 疾风剑豪：配置与核心数值（血量 / 小刀伤害 / 调参列） ----
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRougeWindSwordsmanTest, "Rouge.M5.5.WindSwordsman", GRougeTestFlags)
+bool FRougeWindSwordsmanTest::RunTest(const FString& Parameters)
+{
+	const FRougeCore Core = FRougeCore::LoadFromProjectTables();
+	if (!Core.bValid) { AddError(TEXT("配置未加载，跳过")); return false; }
+
+	const FName Arch(TEXT("ARCH_01"));
+	const FName Starter(TEXT("SKILL_01_00"));
+	const FName Step(TEXT("SKILL_01_01"));
+	const FName Gap(TEXT("SKILL_01_02"));
+	const FName Tempest(TEXT("WS_TEMPEST"));
+	const FName Body(TEXT("WS_BODY"));
+	const FName Knife(TEXT("WS_KNIFE"));
+	const FName Guard(TEXT("WS_GUARD"));
+	const FName Spirit(TEXT("WS_SPIRIT"));
+
+	TestEqual(TEXT("ARCH_01 显示名"), Core.GetArchetypeDisplayName(Arch), FString(TEXT("疾风剑豪")));
+	const TArray<FName> Expected = {Starter, Step, Gap, Tempest, Body, Knife, Guard, Spirit};
+	int32 ArchCount = 0;
+	for (const FName& Id : Core.SkillOrder)
+	{
+		const FSkillRow* Row = Core.FindSkill(Id);
+		if (Row && Row->ArchetypeId == Arch) ++ArchCount;
+	}
+	TestEqual(TEXT("ARCH_01 技能数 8"), ArchCount, 8);
+	for (const FName& Id : Expected)
+	{
+		const FSkillRow* Row = Core.FindSkill(Id);
+		if (!TestNotNull(TEXT("技能存在"), Row)) continue;
+		TestEqual(TEXT("技能归 ARCH_01"), Row->ArchetypeId, Arch);
+		TestEqual(TEXT("最高 3 级"), Row->MaxLevel, 3);
+		TestFalse(TEXT("不带致命风险"), Row->GrantsLethalRisk);
+		TestFalse(TEXT("非外援"), Row->IsExternalVersion);
+		TestEqual(TEXT("普通池资格：仅启动技能不可抽"), Row->InNormalPool, Id != Starter);
+		TestEqual(TEXT("保底资格：启动与武器改造不可"), Row->PityEligible, Id != Starter && Id != Gap && Id != Knife);
+	}
+	TestEqual(TEXT("断风刀为 Knife 改造"), Core.FindSkill(Knife)->WeaponTarget, EWeaponTarget::Knife);
+	TestEqual(TEXT("枪斗术为 Pistol 改造"), Core.FindSkill(Gap)->WeaponTarget, EWeaponTarget::Pistol);
+
+	// 调参表 Wind* 列已导入
+	TestTrue(TEXT("剑意上限 100"), NearF(Core.Tuning.WindMax, 100.f, 0.001f));
+	TestTrue(TEXT("起风攻速 +25%"), NearF(Core.Tuning.WindSpiritAttackSpeedPct, 0.25f, 0.001f));
+	TestEqual(TEXT("风隙至多 3 层"), Core.Tuning.WindGapMaxStacks, 3);
+	TestEqual(TEXT("断风每 3 刀"), Core.Tuning.WindComboEvery, 3);
+
+	// 规则层数值：WS_BODY 提高生命上限与小刀伤害；WS_KNIFE 按武器改造 +10%/级
+	FRougeRun Run;
+	Run.Init(&Core, 41);
+	FString Err;
+	TestEqual(TEXT("开局候选 6 个"), Run.GetStarterCandidates().Num(), 6);
+	TestTrue(TEXT("可选疾风剑豪启动技能"), Run.SelectStarter(Starter, &Err));
+	TestEqual(TEXT("初始生命 100"), Run.GetPlayerMaxHP(), 100);
+	TestEqual(TEXT("初始小刀伤害 22（20 × 初始两条词条 1.10）"), Run.GetKnifeDamage(), 22);
+	Run.Library.Add({Body, 3});
+	TestEqual(TEXT("剑豪体魄 3 级：生命上限 150"), Run.GetPlayerMaxHP(), 150);
+	TestEqual(TEXT("剑豪体魄 3 级：小刀伤害 29（20 × 1.46）"), Run.GetKnifeDamage(), 29);
+	Run.Library.Add({Knife, 1});
+	TestEqual(TEXT("断风刀 1 级：武器改造 +10%，小刀伤害 31（20 × 1.56）"), Run.GetKnifeDamage(), 31);
+	const int32 PistolBefore = Run.GetPistolDamage();
+	Run.Library.Add({Gap, 2});
+	TestTrue(TEXT("枪斗术提升手枪伤害"), Run.GetPistolDamage() > PistolBefore);
+	return true;
+}
+
+// ---- M5.5 ARCH_02 惊雷使：配置 / 风险线 / 过载规则 ----
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRougeThunderCallerTest, "Rouge.M5.5.ThunderCaller", GRougeTestFlags)
+bool FRougeThunderCallerTest::RunTest(const FString& Parameters)
+{
+	const FRougeCore Core = FRougeCore::LoadFromProjectTables();
+	if (!Core.bValid) { AddError(TEXT("配置未加载，跳过")); return false; }
+
+	const FName Arch(TEXT("ARCH_02"));
+	const FName Strike(TEXT("SKILL_02_00"));
+	const FName Ring(TEXT("SKILL_02_01"));
+	const FName Storm(TEXT("SKILL_02_02"));
+	const FName Pistol(TEXT("WS_PISTOL"));
+	const FName Chain(TEXT("WS_CHAIN"));
+	const FName Scatter(TEXT("WS_SCATTER"));
+	const FName Guard(TEXT("WS_THUNDER_GUARD"));
+	const FName Overload(TEXT("WS_OVERLOAD"));
+	const FName Ext(TEXT("WS_OVERLOAD_EXT"));
+	const FName Ground(TEXT("WS_GROUND"));
+	const FName Drain(TEXT("WS_DRAIN"));
+	const FName Rod(TEXT("WS_ROD"));
+
+	TestEqual(TEXT("ARCH_02 显示名"), Core.GetArchetypeDisplayName(Arch), FString(TEXT("惊雷使")));
+	const TArray<FName> Expected = {Strike, Ring, Storm, Pistol, Chain, Scatter, Guard, Overload, Ext, Ground, Drain, Rod};
+	int32 ArchCount = 0;
+	for (const FName& Id : Core.SkillOrder)
+	{
+		const FSkillRow* Row = Core.FindSkill(Id);
+		if (Row && Row->ArchetypeId == Arch) ++ArchCount;
+	}
+	TestEqual(TEXT("ARCH_02 技能数 12"), ArchCount, 12);
+	for (const FName& Id : Expected)
+	{
+		const FSkillRow* Row = Core.FindSkill(Id);
+		if (!TestNotNull(TEXT("惊雷使技能存在"), Row)) continue;
+		TestEqual(TEXT("技能归 ARCH_02"), Row->ArchetypeId, Arch);
+		TestEqual(TEXT("最高 3 级"), Row->MaxLevel, 3);
+		TestEqual(TEXT("仅引雷为启动技能"), Row->IsStarter, Id == Strike);
+		TestEqual(TEXT("普通池资格：启动技能不可抽"), Row->InNormalPool, Id != Strike);
+		TestEqual(TEXT("仅引雷入体带致命风险"), Row->GrantsLethalRisk, Id == Overload);
+		TestEqual(TEXT("仅余电瓶为外援版"), Row->IsExternalVersion, Id == Ext);
+		TestEqual(TEXT("仅蓄雷弹为手枪改造"), Row->WeaponTarget, Id == Pistol ? EWeaponTarget::Pistol : EWeaponTarget::None);
+	}
+	TestEqual(TEXT("暖机启动前置：无"), Core.FindSkill(Strike)->RequiredAnySkills, FString());
+	TestEqual(TEXT("雷环前置引雷"), Core.FindSkill(Ring)->RequiredAnySkills, FString(TEXT("SKILL_02_00")));
+	TestEqual(TEXT("万雷前置引雷或雷环"), Core.FindSkill(Storm)->RequiredAnySkills, FString(TEXT("SKILL_02_00|SKILL_02_01")));
+	TestEqual(TEXT("连锁导体前置引雷"), Core.FindSkill(Chain)->RequiredAnySkills, FString(TEXT("SKILL_02_00")));
+	TestEqual(TEXT("散雷前置引雷"), Core.FindSkill(Scatter)->RequiredAnySkills, FString(TEXT("SKILL_02_00")));
+	TestEqual(TEXT("静电回击无前置"), Core.FindSkill(Guard)->RequiredAnySkills, FString());
+	TestEqual(TEXT("余电瓶要求其他致命风险线"), Core.FindSkill(Ext)->RequiredRiskArchetype, FName(TEXT("Other")));
+	TestEqual(TEXT("接地线要求 ARCH_02 风险线"), Core.FindSkill(Ground)->RequiredRiskArchetype, Arch);
+	TestEqual(TEXT("静电引流要求 ARCH_02 风险线"), Core.FindSkill(Drain)->RequiredRiskArchetype, Arch);
+	TestEqual(TEXT("避雷针要求 ARCH_02 风险线"), Core.FindSkill(Rod)->RequiredRiskArchetype, Arch);
+	TestEqual(TEXT("引雷入体与外援同组互斥"), Core.FindSkill(Ext)->ExclusiveGroup, Core.FindSkill(Overload)->ExclusiveGroup);
+	TestEqual(TEXT("互斥组名 THUNDER_OVERLOAD"), Core.FindSkill(Overload)->ExclusiveGroup, FName(TEXT("THUNDER_OVERLOAD")));
+
+	// 调参表 Thunder* 列已导入
+	TestEqual(TEXT("电荷上限 3 层"), Core.Tuning.ThunderChargeMax, 3);
+	TestTrue(TEXT("每层引爆追加 20%"), NearF(Core.Tuning.ThunderDetonatePerStackPct, 0.20f, 0.001f));
+	TestTrue(TEXT("弹射衰减 50%"), NearF(Core.Tuning.ThunderChainDecay, 0.50f, 0.001f));
+	TestTrue(TEXT("连锁 2 级衰减 75%"), NearF(Core.Tuning.ThunderChainDecayUp, 0.75f, 0.001f));
+	TestTrue(TEXT("引雷每道过载 +6"), NearF(Core.Tuning.ThunderOverloadPerStrike, 6.f, 0.001f));
+	TestTrue(TEXT("雷殛自伤 20"), NearF(Core.Tuning.ThunderFatalSelfDamage, 20.f, 0.001f));
+	TestTrue(TEXT("雷殛麻痹 2 秒"), NearF(Core.Tuning.ThunderFatalParalyzeTime, 2.f, 0.001f));
+	TestTrue(TEXT("商店铜接地线泄放 35"), NearF(Core.Tuning.ThunderShopVent, 35.f, 0.001f));
+	TestTrue(TEXT("避雷针触发线 95"), NearF(Core.Tuning.ThunderRodTrigger, 95.f, 0.001f));
+
+	// 风险线 RISK_02 雷殛与商店缓解品
+	const FRiskLineRow* Risk = Core.FindRiskLine(FName(TEXT("RISK_02")));
+	if (TestNotNull(TEXT("找到 RISK_02"), Risk))
+	{
+		TestEqual(TEXT("RISK_02 归属 ARCH_02"), Risk->ArchetypeId, Arch);
+		TestEqual(TEXT("RISK_02 缓解品"), Risk->MitigationShopItemId, FName(TEXT("SHOP_RISK_02")));
+		TestTrue(TEXT("RISK_02 阈值 70/100/100"), NearF(Risk->WarningThreshold, 70.f) && NearF(Risk->FatalThreshold, 100.f) && NearF(Risk->MaxValue, 100.f));
+	}
+	TestTrue(TEXT("商店含 SHOP_RISK_02"), Core.ShopItems.Contains(FName(TEXT("SHOP_RISK_02"))));
+
+	// 规则层：选惊雷使启动 → 获得引雷入体激活 RISK_02（初始 0）→ 商店缓解 35
+	FRougeRun Run;
+	Run.Init(&Core, 77);
+	FString Err;
+	TestEqual(TEXT("开局候选 6 个"), Run.GetStarterCandidates().Num(), 6);
+	TestTrue(TEXT("可选惊雷使启动技能"), Run.GetStarterCandidates().Contains(Strike));
+	TestTrue(TEXT("选择引雷"), Run.SelectStarter(Strike, &Err));
+	TestEqual(TEXT("主导流派为惊雷使"), Run.GetDominantArchetype(), Arch);
+	TestEqual(TEXT("初始生命 100"), Run.GetPlayerMaxHP(), 100);
+	TestFalse(TEXT("未拿引雷入体前不激活风险线"), Run.IsRiskLineActive());
+	Run.Library.Add({Overload, 1});
+	Run.NotifySkillAcquired(Overload);
+	TestTrue(TEXT("引雷入体激活风险线"), Run.IsRiskLineActive());
+	TestEqual(TEXT("激活的是 RISK_02 雷殛"), Run.ActiveRiskLineId, FName(TEXT("RISK_02")));
+	TestTrue(TEXT("过载始于 0"), NearF(Run.RiskValue, 0.f));
+	TestFalse(TEXT("初始不在警戒区"), Run.IsRiskWarning());
+	Run.AddRisk(60.f);
+	Run.AddGold(1000);
+	Run.OpenShop();
+	TestTrue(TEXT("铜接地线稳定上架"), Run.ShopStock.Contains(FName(TEXT("SHOP_RISK_02"))));
+	const float BeforeMitigate = Run.RiskValue;
+	TestTrue(TEXT("可购买铜接地线"), Run.BuyItem(FName(TEXT("SHOP_RISK_02")), &Err));
+	TestTrue(TEXT("铜接地线降 35 点过载"), NearF(Run.RiskValue, FMath::Max(0.f, BeforeMitigate - Core.Tuning.ThunderShopVent)));
+	TestTrue(TEXT("60 - 35 后剩 25 点过载"), NearF(Run.RiskValue, 25.f));
+	return true;
 }
 
 #endif // WITH_DEV_AUTOMATION_TESTS

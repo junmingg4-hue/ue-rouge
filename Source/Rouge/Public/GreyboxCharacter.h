@@ -5,6 +5,7 @@
 #include "GreyboxCharacter.generated.h"
 
 class UCameraComponent;
+class UStaticMeshComponent;
 
 /**
  * 灰盒第一人称角色：WASD 移动、鼠标视角、重力与碰撞、跳跃。
@@ -46,6 +47,8 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> Grip;
 	UPROPERTY() TObjectPtr<USceneComponent> Pistol;
 	UPROPERTY() TObjectPtr<USceneComponent> Knife;
+	/** 疾风剑豪（ARCH_01）流派特有武器：太刀静态网格（资产缺失时退回小刀方块） */
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Katana;
 
 	/** Tab 上一次是否按下（边沿触发开关技能库） */
 	bool bTabWasDown = false;

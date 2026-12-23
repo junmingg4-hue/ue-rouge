@@ -1,10 +1,24 @@
 RowName,DisplayName,ArchetypeId,SkillType,MaxLevel,IsStarter,InNormalPool,GrantsLethalRisk,IsExternalVersion,WeaponTarget,Description,RequiredAnySkills,RequiredRiskArchetype,ExclusiveGroup,PityEligible
-SKILL_01_00,流派01-启动技能,ARCH_01,Active,4,True,False,False,False,None,开局六选一候选；1级低强度，无风险线,,,,False
-SKILL_01_01,流派01-主动技能A,ARCH_01,Active,4,False,True,False,False,None,,,,,True
-SKILL_01_02,流派01-被动技能B,ARCH_01,Passive,4,False,True,False,False,Pistol,可改造初始手枪,,,,False
-SKILL_02_00,流派02-启动技能,ARCH_02,Active,4,True,False,False,False,None,,,,,False
-SKILL_02_01,流派02-主动技能A,ARCH_02,Active,4,False,True,False,False,None,,,,,True
-SKILL_02_02,流派02-被动技能B,ARCH_02,Passive,4,False,True,False,False,Knife,可改造小刀,,,,False
+SKILL_01_00,起风斩,ARCH_01,Active,3,True,False,False,False,None,Q 向前方斩出贯穿风刃，伤害并击退敌人、获得剑意。1级 伤害为小刀伤害70%（14）、长600、宽120、击退60、冷却6秒，每命中一名敌人+4剑意（每次至多12）；2级 伤害100%（20）、长720、宽180；3级 每命中一名敌人额外+2剑意（每次至多18），风刃击杀回复5生命。,,,,False
+SKILL_01_01,踏风步,ARCH_01,Active,3,False,True,False,False,None,F 向移动方向冲刺并伤害沿途敌人。1级 冲刺450，穿过的敌人受小刀伤害60%并获8剑意/名（每次至多16），冷却8秒；2级 冲刺550、伤害90%，冲刺后1.5秒内下一次小刀挥砍恢复缩短40%；3级 冲刺期间不受伤害，每穿过一名敌人使旋风斩冷却缩短1秒（每次至多3秒）。,,,,True
+WS_TEMPEST,旋风斩,ARCH_01,Active,3,False,True,False,False,None,G 横扫周身并消耗全部剑意增伤。1级 半径250、伤害为小刀伤害80%、每消耗10点剑意+6%、冷却12秒；2级 半径320、伤害100%、击退60；3级 消耗剑意≥50时0.4秒后追加回风二段（60%伤害并停顿0.5秒）。,SKILL_01_00|WS_KNIFE,,,True
+SKILL_01_02,枪斗术,ARCH_01,Passive,3,False,True,False,False,Pistol,手枪命中叠风隙，小刀命中引爆。1级 手枪命中叠1层风隙（持续4秒、至多3层），小刀命中带风隙目标时消耗全部层数，每层额外4伤害并+4剑意；2级 持续6秒、每层6伤害并+5剑意；3级 3层引爆对周围200溅射50%伤害，换弹后首发命中直接叠2层。,,,,False
+WS_BODY,剑豪体魄,ARCH_01,Passive,3,False,True,False,False,None,近战核心体魄：生命上限与小刀伤害提高，击杀回复生命。1级 生命上限+20%、小刀伤害+12%、击杀回复3生命；2级 生命上限+35%、小刀伤害+24%、击杀回复4；3级 生命上限+50%、小刀伤害+36%、击杀回复5，且击杀后2秒移速+10%。,,,,True
+WS_KNIFE,断风刀,ARCH_01,Passive,3,False,True,False,False,Knife,小刀改造：每第3次命中触发断风。1级 该刀伤害+50%并额外获得6剑意；2级 小刀挥砍恢复缩短15%，断风对周围180内至多1名敌人溅射50%伤害；3级 断风回复4生命，并使踏风步与旋风斩剩余冷却各缩短1秒。,,,,False
+WS_GUARD,回风,ARCH_01,Passive,3,False,True,False,False,None,近身减伤：按周围敌人数减免所受伤害。1级 300内每名敌人使受伤-4%（至多-16%）；2级 上限-24%，每次减免触发时+1剑意（每秒至多3次）；3级 每10秒一次，受击时向周围200释放回风，造成小刀伤害50%并击退80。,,,,True
+WS_SPIRIT,疾风剑心,ARCH_01,Passive,3,False,True,False,False,None,剑意充盈时进入风起。1级 剑意≥60进入风起：移速+10%、小刀挥砍恢复-15%，脱战衰减延后至6秒；2级 所有剑意获取+25%，风起时小刀伤害+10%；3级 风起时小刀攻速再+25%（挥砍前摇与恢复时间×0.8）。,SKILL_01_00|WS_KNIFE,,,True
+SKILL_02_00,引雷,ARCH_02,Active,3,True,False,False,False,None,Q 对 1200 内瞄准方向最近且无遮挡的敌人落雷。1级 手枪伤害 60%（15），冷却 6 秒；命中带电者触发感电引爆，未带电者 +1 层电荷；无合法目标不消耗冷却。2级 伤害 80%（20），主雷落点 150 内另一名敌人受一道 50% 派生小雷并 +1 层电荷（小雷不引爆）。3级 伤害 100%（25），主雷引爆 3 层目标时额外向 200 内所有其他带电敌人各弹射一道 50% 派生小雷。,,,,False
+SKILL_02_01,雷环,ARCH_02,Active,3,False,True,False,False,None,F 自身放电。1级 半径 350 内所有敌人受手枪伤害 80%（20），冷却 12 秒；带电者触发感电引爆，未带电者 +1 层电荷。2级 半径 450、伤害 100%（25），本技能弹射范围 250→300。3级 被雷环直接击杀的带电敌人爆成雷球，对 200 内其他敌人再放电 50% 派生雷伤（不引爆、不叠层）。,SKILL_02_00,,,True
+SKILL_02_02,万雷,ARCH_02,Active,3,False,True,False,False,None,G 场上所有带电敌人各落一道主雷。1级 每道手枪伤害 90%（22），独立触发感电引爆，冷却 25 秒。2级 伤害 110%（28）；场上所有未带电敌人也各落一道 40% 小雷并 +1 层电荷。3级 每击杀一名带电敌人返还 1.5 秒冷却（每次至多 6 秒）。,SKILL_02_00|SKILL_02_01,,,True
+WS_PISTOL,蓄雷弹,ARCH_02,Passive,3,False,True,False,False,Pistol,手枪改造：命中叠层 +1。1级 手枪命中电荷 +1（即命中 +2 层）。2级 命中前目标已有 3 层电荷时，本次手枪伤害 +20%。3级 换弹后首发命中直接把目标电荷叠至 3 层（随后恢复 +2）。,,,,False
+WS_CHAIN,连锁导体,ARCH_02,Passive,3,False,True,False,False,None,感电弹射延长。1级 弹射可再链 1 段：从被弹射目标向 250 内找另一名带电且本次事件未被弹射过的敌人，伤害 = 上一段 × 衰减率。2级 所有弹射衰减率 0.50→0.75。3级 被弹射命中的敌人 +1 层电荷。,SKILL_02_00,,,True
+WS_SCATTER,散雷,ARCH_02,Passive,3,False,True,False,False,None,亲手击杀带电敌人时落散雷。1级 向 200 内最近 1 名敌人落一道手枪伤害 40% 的小雷并 +1 层电荷（小雷是雷击，可引爆）。2级 伤害 60%、至多 2 名。3级 被散雷击杀的敌人同样触发散雷（每次击杀至多再触发 1 次）。,SKILL_02_00,,,True
+WS_THUNDER_GUARD,静电回击,ARCH_02,Passive,3,False,True,False,False,None,受击反击。1级 受击时对 250 内所有带电敌人放电，每名受手枪伤害 30% 的雷击并触发感电引爆，冷却 4 秒。2级 伤害 50%、冷却 3 秒。3级 受击时若 300 内没有带电敌人，改为给最近敌人 +1 层电荷并使其停顿 0.3 秒。,,,,True
+WS_OVERLOAD,引雷入体,ARCH_02,Passive,3,False,True,True,False,None,致命风险：激活 RISK_02 雷殛。1级 落雷与引爆累积过载：引雷每道 +6、雷环 +12、万雷每道 +4（每次至多 +20）、每次感电引爆 +4；脱战 4 秒后每秒 -10；每 20 点过载使雷伤 +8%（满 100 +40%）；满 100 触发雷殛：麻痹 2 秒、自伤 20、过载清零并进入 8 秒余悸（不回档）。2级 每 20 点 +12%（满 100 +60%），过载增长 -15%。3级 过载从警戒（≥70）泄放回安全区后，下一次引雷不增加过载且雷伤 ×1.5。,SKILL_02_00|SKILL_02_01,,THUNDER_OVERLOAD,True
+WS_OVERLOAD_EXT,余电瓶,ARCH_02,Passive,3,False,True,False,True,None,外援版（已有其他致命风险线时可选，不读写过载）。1级 8 秒冷却就绪后，下一次雷击雷伤 ×1.6；若该次雷击触发感电引爆，该次弹射额外多弹 1 个目标。2级 冷却 6 秒。3级 强化命中的弹射目标停顿 0.5 秒。,,Other,THUNDER_OVERLOAD,False
+WS_GROUND,接地线,ARCH_02,Passive,3,False,True,False,False,None,控温：完整换弹泄放过载。1级 泄放 15 点，内部冷却 6 秒；取消换弹不计。2级 泄放 25 点。3级 泄放 25 点，并给 200 内至多 2 名可见敌人各 +1 层电荷。,,ARCH_02,,True
+WS_DRAIN,静电引流,ARCH_02,Passive,3,False,True,False,False,None,控温：击杀带电敌人泄放过载。1级 泄放 5 点（内部冷却 1 秒）。2级 泄放 8 点。3级 泄放 10 点，并给 200 内至多 1 名未带电敌人 +1 层电荷。,,ARCH_02,,True
+WS_ROD,避雷针,ARCH_02,Passive,3,False,True,False,False,None,保命：一次过载结算后 ≥95 时引雷入地，整层一次。1级 降至 50 并 4 秒内过载不再增长。2级 降至 40、5 秒。3级 降至 30、6 秒，且下一次万雷不增加过载、雷伤 ×1.5。,,ARCH_02,,True
 SKILL_03_00,借火,ARCH_03,Active,3,True,False,False,False,None,Q 标记瞄准的敌人；小刀命中兑现额外伤害。2级延长标记；3级可传一次。,,,,False
 SKILL_03_01,放热脉冲,ARCH_03,Active,3,False,True,False,False,None,F 引爆瞄准的标记。2级可引爆附近第二个；3级短暂停住附近敌人。,SKILL_03_00|RF_PISTOL,,,True
 SKILL_03_02,红线炉芯,ARCH_03,Passive,3,False,True,True,False,None,引爆强化并积累过热。70警戒；100失控；短时间不引爆后自然冷却。,SKILL_03_01|RF_KNIFE,,FOUNDRY_FURNACE,True

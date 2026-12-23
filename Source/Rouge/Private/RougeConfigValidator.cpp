@@ -2,6 +2,7 @@
 
 #include "RougeTypes.h"
 #include "Engine/DataTable.h"
+#include "UObject/UnrealType.h"
 
 namespace
 {
@@ -538,6 +539,24 @@ bool URougeConfigValidator::ValidateGreyboxTuning(const UDataTable* TuningTable,
 	if (!IsNearlyOne(ChanceSum))
 	{
 		AddError(OutErrors, FString::Printf(TEXT("普通/稀有/史诗词条概率合计必须为 1，当前 %.3f"), ChanceSum));
+	}
+
+	// M5.5 ARCH_01/ARCH_02：Wind* 与 Thunder* 调参列必须为正（浮点）/ >= 1（整数）
+	for (TFieldIterator<FFloatProperty> It(FGreyboxTuningRow::StaticStruct()); It; ++It)
+	{
+		const FString Name = It->GetName();
+		if (Name.StartsWith(TEXT("Wind")) || Name.StartsWith(TEXT("Thunder")))
+		{
+			CheckPositive(It->GetPropertyValue_InContainer(Row), *Name);
+		}
+	}
+	for (TFieldIterator<FIntProperty> It(FGreyboxTuningRow::StaticStruct()); It; ++It)
+	{
+		const FString Name = It->GetName();
+		if (Name.StartsWith(TEXT("Wind")) || Name.StartsWith(TEXT("Thunder")))
+		{
+			CheckPositiveInt(It->GetPropertyValue_InContainer(Row), *Name);
+		}
 	}
 	return OutErrors.Num() == 0;
 }
